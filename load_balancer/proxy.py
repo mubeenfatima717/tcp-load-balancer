@@ -112,10 +112,14 @@ def start_proxy():
     try:
         server_socket.bind((PROXY_HOST, PROXY_PORT))
         server_socket.listen(128)
+        server_socket.settimeout(1.0)
         logging.info(f"Load Balancer listening on {PROXY_HOST}:{PROXY_PORT}")
 
         while True:
-            client_socket, client_address = server_socket.accept()
+            try:
+                client_socket, client_address = server_socket.accept()
+            except socket.timeout:
+                continue
             # Spawn a new thread for each client so multiple clients work at the same time
             client_thread = threading.Thread(
                 target=handle_client,
