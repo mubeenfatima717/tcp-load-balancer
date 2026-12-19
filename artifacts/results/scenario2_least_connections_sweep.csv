@@ -1,0 +1,6 @@
+timestamp,label,connections,baseline_port,proxy_port,baseline_successful,baseline_dropped,baseline_drop_rate_pct,baseline_avg_latency_ms,baseline_min_latency_ms,baseline_max_latency_ms,baseline_throughput_rps,proxy_successful,proxy_dropped,proxy_drop_rate_pct,proxy_avg_latency_ms,proxy_min_latency_ms,proxy_max_latency_ms,proxy_throughput_rps,proxy_overhead_ms,count_9001,count_9002,count_9003
+2026-12-19 17:10:35,least_connections_sweep,10,9001,8080,10,0,0.0,3.19,0.68,12.18,612.06,10,0,0.0,6.94,5.42,8.03,689.51,3.75,4,4,2
+2026-12-19 17:10:35,least_connections_sweep,20,9001,8080,20,0,0.0,2.42,0.75,3.38,2058.42,20,0,0.0,10.27,3.77,15.99,837.11,7.85,10,5,5
+2026-12-19 17:10:36,least_connections_sweep,30,9001,8080,30,0,0.0,4.57,0.84,14.71,1909.2,30,0,0.0,15.86,2.47,25.01,873.67,11.29,11,10,9
+2026-12-19 17:10:36,least_connections_sweep,40,9001,8080,40,0,0.0,5.85,1.2,18.44,1266.17,40,0,0.0,19.49,2.6,31.55,855.96,13.64,17,13,10
+2026-12-19 17:10:37,least_connections_sweep,50,9001,8080,50,0,0.0,4.67,1.16,7.95,2214.95,50,0,0.0,19.56,4.66,31.01,1056.06,14.9,22,13,15

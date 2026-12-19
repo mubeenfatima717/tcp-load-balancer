@@ -1,0 +1,2 @@
+timestamp,label,host,port,total,successful,dropped,drop_rate_pct,avg_latency_ms,min_latency_ms,max_latency_ms,throughput_rps,total_duration_s,count_9001,count_9002,count_9003,pct_9001,pct_9002,pct_9003
+2026-12-19 15:21:35,least_connections_uniform,127.0.0.1,8080,30,30,0,0.0,154.14,41.74,219.16,65.17,0.4603,14,9,7,46.67,30.0,23.33
