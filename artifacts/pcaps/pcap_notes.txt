@@ -1,0 +1,53 @@
+Wireshark Packet Trace Annotations (Npcap Loopback Adapter)
+Display Filter: tcp.port == 8080 or tcp.port == 9001 or tcp.port == 9002 or tcp.port == 9003
+
+================================================================================
+CAPTURE 1: artifacts/pcaps/normal_routing.pcapng
+Scenario: 6-request batch (-n 6) through Proxy (port 8080) under Round-Robin
+================================================================================
+
+1. Client -> Proxy TCP 3-Way Handshake (Port 8080, Client Ephemeral Port 50274):
+   - Frame 914 (t = 37.146547s): 50274 -> 8080 [SYN]
+   - Frame 918 (t = 37.146702s): 8080  -> 50274 [SYN, ACK]
+   - Frame 920 (t = 37.146810s): 50274 -> 8080 [ACK]
+   - Frame 924 (t = 37.147267s): 50274 -> 8080 [PSH, ACK] Len=4 (Payload: "PING")
+   - Frame 925 (t = 37.147320s): 8080  -> 50274 [ACK]
+
+2. Separate Proxy -> Backend TCP 3-Way Handshake & Raw L4 Relay (Backend Port 9001, Proxy Ephemeral Port 50279):
+   - Frame 943 (t = 37.152088s): 50279 -> 9001 [SYN]
+   - Frame 944 (t = 37.152386s): 9001  -> 50279 [SYN, ACK]
+   - Frame 945 (t = 37.152614s): 50279 -> 9001 [ACK]
+   - Frame 949 (t = 37.156369s): 50279 -> 9001 [PSH, ACK] Len=4  (Forwarded "PING")
+   - Frame 951 (t = 37.156576s): 9001  -> 50279 [PSH, ACK] Len=13 (Backend reply: "ACK from 9001")
+   - Frame 953 (t = 37.157618s): 8080  -> 50274 [PSH, ACK] Len=13 (Forwarded "ACK from 9001" to client)
+   - Frames 955-956 & 958-962: Clean FIN/ACK connection teardown on both sockets.
+
+   (Separate Proxy -> Backend handshakes for the remaining Round-Robin requests are also visible at Frames 946-948/964 for port 9002 and Frames 957/960/963 for port 9003.)
+
+
+================================================================================
+CAPTURE 2: artifacts/pcaps/failover_recovery.pcapng
+Scenario: ~25s Continuous Traffic (12 req/s) with taskkill + restart of Backend 9002
+Filter Used: tcp.port == 9002
+================================================================================
+
+1. Before Kill (Normal Client-Forwarded Traffic on 9002, t = 71.94s - 80.07s):
+   - Frames 1563-1567 (t = 71.941s - 71.956s): Handshake + forwarded "PING" (Len=4) to 9002.
+   - Frame 3600 (t = 80.070833s): 62661 -> 9002 [PSH, ACK] Len=4  ("PING")
+   - Frame 3602 (t = 80.070929s): 9002  -> 62661 [PSH, ACK] Len=13 ("ACK from 9002") — last normal client data exchange before taskkill.
+
+2. At Kill (taskkill /F /PID <9002_pid>, t = 80.34s - 81.66s):
+   - Frame 3671 (t = 80.342425s): 9002 -> 62668 [RST, ACK] (first refused connection upon process termination).
+   - Frames 3726, 3731, 3763, 3784, 3810, 3812, 3830, 3832, 3841: Subsequent [RST, ACK] responses to Windows TCP retries / probe #1 & #2 before health-checker isolation.
+
+3. During Failover Isolation Window (t = 83.03s - 93.28s, Frames 3887 - 6045):
+   - Total packets on port 9002: 48 packets, ALL Len=0 (zero client "PING" payloads routed to dead 9002).
+   - Only periodic ~1s health-check probes ([SYN] -> [RST, ACK]) touch 9002 (e.g., Frames 3887-3888 at 83.03s, 5674-5675 at 91.75s, 5930-5931 at 92.78s, and final failed probe 6044-6045 at 93.28s), while 9001 and 9003 handle 100% of client traffic.
+
+4. After Restart & Dynamic Recovery (2-Probe Threshold, t = 94.81s - 95.91s):
+   - Successful Health Probe #1 (1/2): Frames 6422, 6424, 6426 (t = 94.808s, 62932 -> 9002 [SYN] / [SYN, ACK] / [ACK], clean FIN/ACK teardown at Frames 6429-6438).
+   - Successful Health Probe #2 (2/2, Recovery Threshold Met): Frames 6707, 6709, 6710 (t = 95.830s, 62960 -> 9002 [SYN] / [SYN, ACK] / [ACK], clean FIN/ACK teardown at Frames 6711-6714).
+   - Client Traffic Resumes Immediately:
+     * Frames 6727-6729 (t = 95.907s): 62963 -> 9002 TCP 3-way handshake.
+     * Frame 6730 (t = 95.914254s): 62963 -> 9002 [PSH, ACK] Len=4  ("PING")
+     * Frame 6732 (t = 95.914462s): 9002  -> 62963 [PSH, ACK] Len=13 ("ACK from 9002")
