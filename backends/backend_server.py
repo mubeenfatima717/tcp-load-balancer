@@ -45,11 +45,15 @@ def start_server(host, port, delay):
         server_socket.bind((host, port))
         # backlog of 128 to queue concurrent connections
         server_socket.listen(128)
+        server_socket.settimeout(1.0)
         logging.info(f"Backend server listening on {host}:{port} (PID: {os.getpid()})")
 
         while True:
-            # accept incoming connection
-            client_socket, client_address = server_socket.accept()
+            # accept incoming connection (wake up every 1s so Ctrl+C works on Windows)
+            try:
+                client_socket, client_address = server_socket.accept()
+            except socket.timeout:
+                continue
 
             # spawn daemon thread so main thread never blocks
             client_thread = threading.Thread(
